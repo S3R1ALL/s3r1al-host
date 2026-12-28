@@ -30,9 +30,9 @@
       </div>
     </div>
     <div class="header-status">
-      <span class="pill" id="status-online"></span>
-      <div class="detected-line">AUTO FW: <strong id="detected-firmware"></strong></div>
-      <div class="detected-sub" id="detection-method"></div>
+      <span class="pill" id="status-online">ONLINE</span>
+      <div class="detected-line">AUTO FW: <strong id="detected-firmware">Non-PS4 (pick manually)</strong></div>
+      <div class="detected-sub" id="detection-method">Non-PS4 browser — pick FW manually</div>
     </div>
   </header>
 
@@ -48,8 +48,8 @@
       <div class="check-grid">
         <div class="card">
           <div class="kv">
-            <div><span class="lbl">AUTO FW</span> <strong id="fw-detected-label"></strong></div>
-            <div class="muted" id="fw-detected-sub"></div>
+            <div><span class="lbl">AUTO FW</span> <strong id="fw-detected-label">Non-PS4 (pick manually)</strong></div>
+            <div class="muted" id="fw-detected-sub">Non-PS4 browser — pick FW manually</div>
           </div>
           <label class="field-label" for="fw-select">MANUAL FW</label>
           <select id="fw-select" class="select-lg" aria-label="Select PS4 firmware" disabled>
@@ -66,15 +66,19 @@
 
         <div class="card" id="result-box" aria-live="polite">
           <div class="result-head">
-            <span class="result-version" id="result-version"></span>
+            <span class="result-version" id="result-version">SELECT FW</span>
             <span class="status-badge idle" id="result-status" hidden></span>
           </div>
           <p class="muted" id="result-empty">Pick a firmware to check.</p>
           <div id="result-detail" hidden>
-            <h4>CHAIN</h4>
-            <p id="result-chain"></p>
-            <h4>NOTES</h4>
-            <p id="result-notes"></p>
+            <div id="chain-block" hidden>
+              <h4>CHAIN</h4>
+              <p id="result-chain"></p>
+            </div>
+            <div id="notes-block" hidden>
+              <h4>NOTES</h4>
+              <p id="result-notes"></p>
+            </div>
             <div id="result-links" class="link-list"></div>
           </div>
         </div>
@@ -85,7 +89,7 @@
     <section id="section-database" data-panel="database" class="panel" hidden>
       <div class="section-head">
         <h2>DATABASE</h2>
-        <span class="muted" id="db-meta"></span>
+        <span class="muted" id="db-meta">Loading database…</span>
       </div>
       <div class="filters">
         <select id="db-filter-status" class="select-lg" aria-label="Filter by status">
@@ -95,7 +99,7 @@
           <option value="UNKNOWN / UNVERIFIED">UNKNOWN</option>
         </select>
         <input id="db-search" class="input-lg" type="search" placeholder="5.05 or 9." autocomplete="off" aria-label="Filter by version">
-        <span class="muted" id="db-count"></span>
+        <span class="muted" id="db-count">loading</span>
       </div>
       <div id="db-loading" class="muted">Loading database…</div>
       <div id="db-list" class="db-list"></div>
@@ -140,8 +144,8 @@
       <div class="card">
         <h3>CACHE</h3>
         <div class="kv">
-          <div><span class="lbl">SW</span> <span id="sw-status"></span></div>
-          <div><span class="lbl">FILES</span> <span id="cache-count"></span></div>
+          <div><span class="lbl">SW</span> <span id="sw-status">SW checking…</span></div>
+          <div><span class="lbl">FILES</span> <span id="cache-count">AppCache</span></div>
         </div>
         <div class="button-row">
           <button type="button" id="cache-check-btn" class="btn">REFRESH</button>
@@ -157,11 +161,11 @@
       <div class="card">
         <h3>BROWSER</h3>
         <div class="kv">
-          <div><span class="lbl">FW</span> <span id="diag-fw"></span></div>
-          <div><span class="lbl">NET</span> <span id="diag-online"></span></div>
-          <div><span class="lbl">VIEW</span> <span id="diag-viewport"></span></div>
-          <div><span class="lbl">HOST</span> <span id="diag-host"></span></div>
-          <div><span class="lbl">UA</span> <code id="diag-agent"></code></div>
+          <div><span class="lbl">FW</span> <span id="diag-fw">Non-PS4 (pick manually)</span></div>
+          <div><span class="lbl">NET</span> <span id="diag-online">ONLINE</span></div>
+          <div><span class="lbl">VIEW</span> <span id="diag-viewport">window</span></div>
+          <div><span class="lbl">HOST</span> <span id="diag-host">local host</span></div>
+          <div><span class="lbl">UA</span> <code id="diag-agent">browser</code></div>
         </div>
       </div>
     </section>

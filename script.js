@@ -169,6 +169,12 @@
   }
 
   /* ---------- Firmware checker ---------- */
+  function setResultDetailVisible(on) {
+    $("result-detail").hidden = !on;
+    $("chain-block").hidden = !on;
+    $("notes-block").hidden = !on;
+  }
+
   function populateSelector() {
     var sel = $("fw-select");
     clearEl(sel);
@@ -197,9 +203,9 @@
     var version = chosen || detection.version || "";
     if (!version) {
       activeVersion = "";
-      setText("result-version", "");
+      setText("result-version", "SELECT FW");
       $("result-status").hidden = true;
-      $("result-detail").hidden = true;
+      setResultDetailVisible(false);
       setText("result-empty", "Non-PS4 browser — pick FW manually");
       $("result-empty").hidden = false;
       renderToolkit("", null);
@@ -208,9 +214,9 @@
     var entry = fwMap[version] || null;
 
     activeVersion = version;
-    setText("result-version", version || "NO FW SELECTED");
+    setText("result-version", version);
     $("result-empty").hidden = true;
-    $("result-detail").hidden = false;
+    setResultDetailVisible(true);
     clearEl($("result-links"));
 
     if (entry) {
@@ -370,10 +376,9 @@
 
   function initAppCacheFallback() {
     var ac = window.applicationCache;
-    setText("sw-status", "SW unavailable");
-    setText("cache-count", "AppCache fallback");
+    setText("sw-status", "SW N/A");
+    setText("cache-count", ac ? "AppCache" : "No offline cache");
     if (!ac) {
-      setText("cache-count", "No offline cache");
       setText("cache-result", "Serve with python serve.py for offline cache.");
       return;
     }
@@ -391,7 +396,7 @@
 
   function initServiceWorker() {
     if (window.location.protocol === "file:") {
-      setText("sw-status", "SW unavailable");
+      setText("sw-status", "SW N/A");
       setText("cache-count", "No offline cache");
       setText("cache-result", "Serve with python serve.py for offline cache.");
       return;
@@ -400,7 +405,8 @@
       initAppCacheFallback();
       return;
     }
-    setText("cache-count", "0");
+    setText("sw-status", "SW checking…");
+    setText("cache-count", "AppCache");
     navigator.serviceWorker.addEventListener("message", serviceWorkerMessageHandler);
     navigator.serviceWorker.register("./service-worker.js").then(function (reg) {
       swRegistration = reg;
@@ -526,6 +532,8 @@
     setText("db-loading", "Loading database…");
     $("db-loading").hidden = false;
     setText("result-empty", isPS4 ? "Pick a firmware to check." : "Non-PS4 browser — pick FW manually");
+    $("result-empty").hidden = false;
+    setResultDetailVisible(false);
     if ($("fw-select").options.length) { $("fw-select").options[0].text = "Loading database…"; }
   }
 
@@ -584,13 +592,13 @@
     $("fw-select").disabled = true;
     if ($("fw-select").options.length) { $("fw-select").options[0].text = "Database unavailable"; }
     $("search-btn").disabled = true;
-    setText("db-count", "");
+    setText("db-count", "unavailable");
     setText("db-loading", msg);
     $("db-loading").hidden = false;
     clearEl($("db-list"));
-    setText("result-version", "");
+    setText("result-version", "DB ERROR");
     $("result-status").hidden = true;
-    $("result-detail").hidden = true;
+    setResultDetailVisible(false);
     setText("result-empty", "Database unavailable — press RETRY.");
     $("result-empty").hidden = false;
     renderToolkit("", null);
