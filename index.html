@@ -30,8 +30,8 @@
       </div>
     </div>
     <div class="header-status">
-      <span class="pill" id="status-online">--</span>
-      <div class="detected-line">AUTO FW: <strong id="detected-firmware">--</strong></div>
+      <span class="pill" id="status-online"></span>
+      <div class="detected-line">AUTO FW: <strong id="detected-firmware"></strong></div>
       <div class="detected-sub" id="detection-method"></div>
     </div>
   </header>
@@ -48,33 +48,35 @@
       <div class="check-grid">
         <div class="card">
           <div class="kv">
-            <div><span class="lbl">AUTO FW</span> <strong id="fw-detected-label">--</strong></div>
+            <div><span class="lbl">AUTO FW</span> <strong id="fw-detected-label"></strong></div>
             <div class="muted" id="fw-detected-sub"></div>
           </div>
           <label class="field-label" for="fw-select">MANUAL FW</label>
-          <select id="fw-select" class="select-lg" aria-label="Select PS4 firmware">
-            <option value="">--</option>
+          <select id="fw-select" class="select-lg" aria-label="Select PS4 firmware" disabled>
+            <option value="">Loading database…</option>
           </select>
           <div class="button-row">
-            <button type="button" id="search-btn" class="btn primary">Check FW</button>
+            <button type="button" id="search-btn" class="btn primary" disabled>Check FW</button>
             <button type="button" class="btn" data-goto="database">DATABASE</button>
           </div>
           <div id="db-error" class="db-error" hidden>
             <span id="db-error-msg"></span>
-            <button type="button" id="retry-db-btn" class="btn">RETRY</button>
           </div>
         </div>
 
         <div class="card" id="result-box" aria-live="polite">
           <div class="result-head">
-            <span class="result-version" id="result-version">--</span>
-            <span class="status-badge idle" id="result-status">--</span>
+            <span class="result-version" id="result-version"></span>
+            <span class="status-badge idle" id="result-status" hidden></span>
           </div>
-          <h4>CHAIN</h4>
-          <p id="result-chain"></p>
-          <h4>NOTES</h4>
-          <p id="result-notes"></p>
-          <div id="result-links" class="link-list"></div>
+          <p class="muted" id="result-empty">Pick a firmware to check.</p>
+          <div id="result-detail" hidden>
+            <h4>CHAIN</h4>
+            <p id="result-chain"></p>
+            <h4>NOTES</h4>
+            <p id="result-notes"></p>
+            <div id="result-links" class="link-list"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -95,6 +97,7 @@
         <input id="db-search" class="input-lg" type="search" placeholder="5.05 or 9." autocomplete="off" aria-label="Filter by version">
         <span class="muted" id="db-count"></span>
       </div>
+      <div id="db-loading" class="muted">Loading database…</div>
       <div id="db-list" class="db-list"></div>
     </section>
 
@@ -104,9 +107,10 @@
 
       <div class="card">
         <div class="section-head">
-          <h3>LINKS FOR <span id="toolkit-firmware">--</span></h3>
+          <h3 id="toolkit-title">Select a firmware first</h3>
+          <span id="toolkit-firmware" hidden></span>
         </div>
-        <div id="toolkit-sources" class="link-list"></div>
+        <div id="toolkit-sources" class="link-list" hidden></div>
       </div>
 
       <div class="card">
@@ -136,8 +140,8 @@
       <div class="card">
         <h3>CACHE</h3>
         <div class="kv">
-          <div><span class="lbl">SW</span> <span id="sw-status">--</span></div>
-          <div><span class="lbl">FILES</span> <span id="cache-count">--</span></div>
+          <div><span class="lbl">SW</span> <span id="sw-status"></span></div>
+          <div><span class="lbl">FILES</span> <span id="cache-count"></span></div>
         </div>
         <div class="button-row">
           <button type="button" id="cache-check-btn" class="btn">REFRESH</button>
@@ -153,11 +157,11 @@
       <div class="card">
         <h3>BROWSER</h3>
         <div class="kv">
-          <div><span class="lbl">FW</span> <span id="diag-fw">--</span></div>
-          <div><span class="lbl">NET</span> <span id="diag-online">--</span></div>
-          <div><span class="lbl">VIEW</span> <span id="diag-viewport">--</span></div>
-          <div><span class="lbl">HOST</span> <span id="diag-host">--</span></div>
-          <div><span class="lbl">UA</span> <code id="diag-agent">--</code></div>
+          <div><span class="lbl">FW</span> <span id="diag-fw"></span></div>
+          <div><span class="lbl">NET</span> <span id="diag-online"></span></div>
+          <div><span class="lbl">VIEW</span> <span id="diag-viewport"></span></div>
+          <div><span class="lbl">HOST</span> <span id="diag-host"></span></div>
+          <div><span class="lbl">UA</span> <code id="diag-agent"></code></div>
         </div>
       </div>
     </section>

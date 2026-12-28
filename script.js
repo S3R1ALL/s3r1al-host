@@ -162,7 +162,7 @@
   }
 
   function updateDiagnostics() {
-    setText("diag-fw", detection.version ? detection.version + " (" + detection.method + ")" : "NOT DETECTED");
+    setText("diag-fw", detection.version ? detection.version + " (" + detection.method + ")" : detection.method);
     setText("diag-agent", navigator.userAgent || "Unavailable");
     setText("diag-viewport", window.innerWidth + " x " + window.innerHeight);
     setText("diag-host", window.location.host || "local file");
@@ -195,10 +195,22 @@
     if (!db) { return; }
     var chosen = $("fw-select").value;
     var version = chosen || detection.version || "";
-    var entry = version ? fwMap[version] : null;
+    if (!version) {
+      activeVersion = "";
+      setText("result-version", "");
+      $("result-status").hidden = true;
+      $("result-detail").hidden = true;
+      setText("result-empty", "Non-PS4 browser — pick FW manually");
+      $("result-empty").hidden = false;
+      renderToolkit("", null);
+      return;
+    }
+    var entry = fwMap[version] || null;
 
     activeVersion = version;
-    setText("result-version", version || "--");
+    setText("result-version", version || "NO FW SELECTED");
+    $("result-empty").hidden = true;
+    $("result-detail").hidden = false;
     clearEl($("result-links"));
 
     if (entry) {
@@ -252,12 +264,15 @@
       list.appendChild(row);
     }
     setText("db-count", shown + " / " + db.firmwares.length);
+    $("db-loading").hidden = true;
   }
 
   /* ---------- Toolkit ---------- */
   function renderToolkit(version, entry) {
-    setText("toolkit-firmware", version || "--");
+    setText("toolkit-title", version ? "LINKS FOR " + version : "Select a firmware first");
+    setText("toolkit-firmware", version || "");
     var box = $("toolkit-sources");
+    box.hidden = !version;
     if (entry && entry.status === STATUS_SUPPORTED) {
       appendSourceLinks(box, entry.sources, true);
     } else {
@@ -355,21 +370,18 @@
 
   function initAppCacheFallback() {
     var ac = window.applicationCache;
+    setText("sw-status", "SW unavailable");
+    setText("cache-count", "AppCache fallback");
     if (!ac) {
-      setText("sw-status", "NONE");
-      setText("cache-count", "0");
-      setText("cache-result", "No SW or AppCache here.");
+      setText("cache-count", "No offline cache");
+      setText("cache-result", "Serve with python serve.py for offline cache.");
       return;
     }
-    setText("sw-status", appCacheStateName(ac.status));
-    setText("cache-count", ac.status === 1 ? "10 (AppCache)" : "--");
+    setText("cache-result", appCacheStateName(ac.status) + " — load once online to cache.");
     ac.addEventListener("cached", function () {
-      setText("sw-status", appCacheStateName(1));
-      setText("cache-count", "10 (AppCache)");
       setText("cache-result", "Cached. Reopen the same URL with your PC off.");
     });
     ac.addEventListener("updateready", function () {
-      setText("sw-status", appCacheStateName(4));
       setText("cache-result", "Update downloaded. Reload to use it.");
     });
     ac.addEventListener("error", function () {
@@ -379,14 +391,16 @@
 
   function initServiceWorker() {
     if (window.location.protocol === "file:") {
-      setText("sw-status", "UNAVAILABLE (file://)");
-      setText("cache-count", "0");
+      setText("sw-status", "SW unavailable");
+      setText("cache-count", "No offline cache");
+      setText("cache-result", "Serve with python serve.py for offline cache.");
       return;
     }
     if (!("serviceWorker" in navigator)) {
       initAppCacheFallback();
       return;
     }
+    setText("cache-count", "0");
     navigator.serviceWorker.addEventListener("message", serviceWorkerMessageHandler);
     navigator.serviceWorker.register("./service-worker.js").then(function (reg) {
       swRegistration = reg;
@@ -502,9 +516,17 @@
     setTimeout(hideBootOverlay, Math.max(0, BOOT_MIN_MS - (now - bootStart)));
   }
 
+  var DB_LOAD_ERROR = "Failed to load firmware.json — check connection or serve.py";
+
   function hideDatabaseError() {
     $("db-error").hidden = true;
     setText("db-error-msg", "");
+    var retry = $("retry-db-btn");
+    if (retry) { retry.parentNode.removeChild(retry); }
+    setText("db-loading", "Loading database…");
+    $("db-loading").hidden = false;
+    setText("result-empty", isPS4 ? "Pick a firmware to check." : "Non-PS4 browser — pick FW manually");
+    if ($("fw-select").options.length) { $("fw-select").options[0].text = "Loading database…"; }
   }
 
   function loadDatabase() {
@@ -512,7 +534,7 @@
     var xhr = new XMLHttpRequest();
     var timer = window.setTimeout(function () {
       if (xhr.abort) { xhr.abort(); }
-      showDatabaseError("Couldn't load firmware.json (timeout).");
+      showDatabaseError(DB_LOAD_ERROR);
     }, 10000);
     xhr.onreadystatechange = function () {
       if (xhr.readyState !== 4) { return; }
@@ -528,13 +550,13 @@
           setText("db-meta", db.firmwares.length + " FW · " + Object.keys(sourceMap).length + " sources · " + db.updated);
           populateSelector();
           renderDatabase();
-          runSearch();
+          if (detection.version) { runSearch(); } else { renderToolkit("", null); }
           scheduleBootHide();
         } catch (e) {
           showDatabaseError("Couldn't parse firmware.json.");
         }
       } else {
-        showDatabaseError("Couldn't load firmware.json (HTTP " + xhr.status + ").");
+        showDatabaseError(DB_LOAD_ERROR);
       }
     };
     try {
@@ -542,22 +564,36 @@
       xhr.send(null);
     } catch (e) {
       window.clearTimeout(timer);
-      showDatabaseError("Couldn't request firmware.json.");
+      showDatabaseError(DB_LOAD_ERROR);
     }
   }
 
   function showDatabaseError(msg) {
     scheduleBootHide();
     setText("db-error-msg", msg);
-    $("db-error").hidden = false;
+    var box = $("db-error");
+    var retry = $("retry-db-btn");
+    if (!retry) {
+      retry = makeEl("button", "btn", "RETRY");
+      retry.type = "button";
+      retry.id = "retry-db-btn";
+      retry.addEventListener("click", loadDatabase);
+      box.appendChild(retry);
+    }
+    box.hidden = false;
     $("fw-select").disabled = true;
+    if ($("fw-select").options.length) { $("fw-select").options[0].text = "Database unavailable"; }
     $("search-btn").disabled = true;
     setText("db-count", "");
+    setText("db-loading", msg);
+    $("db-loading").hidden = false;
     clearEl($("db-list"));
-    setText("result-chain", "");
-    setText("result-notes", "Press RETRY to load the database.");
-    setText("toolkit-firmware", "--");
-    clearEl($("toolkit-sources"));
+    setText("result-version", "");
+    $("result-status").hidden = true;
+    $("result-detail").hidden = true;
+    setText("result-empty", "Database unavailable — press RETRY.");
+    $("result-empty").hidden = false;
+    renderToolkit("", null);
   }
 
   /* ---------- Init ---------- */
@@ -565,7 +601,7 @@
     detection = detectFirmwareFromUA(navigator.userAgent);
     isPS4 = /PlayStation 4/.test(navigator.userAgent);
     var nonPS4Text = "Non-PS4 browser — pick FW manually";
-    var detectedText = isPS4 ? (detection.version || "NOT DETECTED") : "NOT DETECTED";
+    var detectedText = isPS4 ? (detection.version || "Pick manually") : "Non-PS4 (pick manually)";
     var methodText = isPS4
       ? (detection.version ? detection.method : "No FW in UA — pick manually")
       : nonPS4Text;
@@ -580,7 +616,6 @@
     setText("detection-method", methodText);
     setText("fw-detected-label", detectedText);
     setText("fw-detected-sub", methodText);
-    setText("result-notes", isPS4 ? "" : nonPS4Text);
 
     initNavigation();
     updateNetworkStatus();
@@ -590,7 +625,6 @@
     window.addEventListener("resize", updateDiagnostics);
 
     $("search-btn").addEventListener("click", runSearch);
-    $("retry-db-btn").addEventListener("click", loadDatabase);
     $("db-filter-status").addEventListener("change", renderDatabase);
     $("db-search").addEventListener("input", renderDatabase);
     $("build-url-btn").addEventListener("click", buildPayloadUrl);
