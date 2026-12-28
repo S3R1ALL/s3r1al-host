@@ -1,0 +1,21 @@
+CACHE MANIFEST
+# S3R1AL Host cache v9 - 2026-12-28
+# Caches interface files and firmware.json
+
+CACHE:
+./
+./index.html
+./style.css
+./script.js
+./data/firmware.json
+./assets/s3r1al-logo.jpg
+./assets/s3r1al-bg.jpg
+./icons/icon-192.jpg
+./icons/icon-512.jpg
+./s3r1al.manifest
+
+NETWORK:
+*
+
+FALLBACK:
+/ ./index.html
