@@ -9,7 +9,8 @@
   var db = null;
   var sourceMap = {};
   var fwMap = {};
-  var detection = { version: null, method: "Reading browser information" };
+  var detection = { version: null, method: "" };
+  var isPS4 = false;
   var activeVersion = "";
   var swRegistration = null;
   var bootStart = 0;
@@ -30,7 +31,7 @@
     return el;
   }
 
-  /* ---------- Firmware detection (pure, testable) ---------- */
+  /* ---------- Firmware detection ---------- */
   function detectFirmwareFromUA(ua) {
     ua = String(ua || "");
     var m = ua.match(/PlayStation 4\/(\d{1,2}\.\d{1,2})/);
@@ -53,12 +54,15 @@
     return "unknown";
   }
 
-  function badge(status) {
-    return makeEl("span", "status-badge " + statusClass(status), status);
+  function displayStatus(status) {
+    if (status === STATUS_SUPPORTED) { return "SUPPORTED"; }
+    if (status === STATUS_NONE) { return "NOT LISTED"; }
+    if (status === STATUS_UNKNOWN) { return "UNKNOWN"; }
+    return status || "UNKNOWN";
   }
 
-  function sourceUrl(id) {
-    return sourceMap[id] ? sourceMap[id].url : null;
+  function badge(status) {
+    return makeEl("span", "status-badge " + statusClass(status), displayStatus(status));
   }
 
   function appendSourceLinks(container, ids, showCredit) {
@@ -76,18 +80,20 @@
       container.appendChild(a);
     }
     if (count === 0) {
-      container.appendChild(makeEl("p", "muted", "No documentation links available."));
+      container.appendChild(makeEl("p", "muted", "No links available."));
     }
   }
 
   /* ---------- Navigation ---------- */
   function activateSection(name, updateHash) {
+    if (name === "checker") { name = "home"; }
     var buttons = document.querySelectorAll("[data-section]");
     var panels = document.querySelectorAll("[data-panel]");
     var i;
     for (i = 0; i < buttons.length; i++) {
       var on = buttons[i].getAttribute("data-section") === name;
-      buttons[i].className = on ? "nav-btn active" : "nav-btn";
+      var cls = buttons[i].className.replace(/\s*active\s*/g, " ").replace(/^\s+|\s+$/g, "");
+      buttons[i].className = on ? cls + " active" : cls;
       if (on) { buttons[i].setAttribute("aria-current", "page"); }
       else { buttons[i].removeAttribute("aria-current"); }
     }
@@ -105,11 +111,12 @@
   }
 
   function initNavigation() {
-    var navButtons = document.querySelectorAll("[data-section]");
+    var navButtons = document.querySelectorAll(".main-nav [data-section]");
+    var sectionButtons = document.querySelectorAll("[data-section]");
     var gotoButtons = document.querySelectorAll("[data-goto]");
     var i;
-    for (i = 0; i < navButtons.length; i++) {
-      navButtons[i].addEventListener("click", function () {
+    for (i = 0; i < sectionButtons.length; i++) {
+      sectionButtons[i].addEventListener("click", function () {
         activateSection(this.getAttribute("data-section"), true);
       });
     }
@@ -136,9 +143,10 @@
     }
     window.addEventListener("hashchange", function () {
       var name = window.location.hash.replace(/^#/, "");
+      if (name === "checker") { name = "home"; }
       var found = false;
-      for (var j = 0; j < navButtons.length; j++) {
-        if (navButtons[j].getAttribute("data-section") === name) { found = true; break; }
+      for (var j = 0; j < sectionButtons.length; j++) {
+        if (sectionButtons[j].getAttribute("data-section") === name) { found = true; break; }
       }
       activateSection(found ? name : "home", false);
     });
@@ -150,8 +158,7 @@
     var pill = $("status-online");
     pill.textContent = online ? "ONLINE" : "OFFLINE";
     pill.className = "pill " + (online ? "online" : "offline");
-    setText("home-network", online ? "ONLINE" : "OFFLINE");
-    setText("diag-online", online ? "ONLINE (navigator.onLine)" : "OFFLINE (navigator.onLine)");
+    setText("diag-online", online ? "ONLINE" : "OFFLINE");
   }
 
   function updateDiagnostics() {
@@ -165,7 +172,7 @@
   function populateSelector() {
     var sel = $("fw-select");
     clearEl(sel);
-    var opt = makeEl("option", null, "USE AUTO-DETECTED FIRMWARE" + (detection.version ? " (" + detection.version + ")" : " (NONE)"));
+    var opt = makeEl("option", null, "AUTO" + (detection.version ? " (" + detection.version + ")" : " (NONE)"));
     opt.value = "";
     sel.appendChild(opt);
     var versions = [];
@@ -173,23 +180,25 @@
     versions.sort(function (a, b) { return parseFloat(b) - parseFloat(a); });
     for (var j = 0; j < versions.length; j++) {
       var v = versions[j];
-      var entry = fwMap[v];
-      var o = makeEl("option", null, v + "  -  " + entry.status);
+      var o = makeEl("option", null, v + "  " + displayStatus(fwMap[v].status));
       o.value = v;
       sel.appendChild(o);
     }
     if (detection.version && fwMap[detection.version]) {
       sel.value = detection.version;
     }
+    sel.disabled = false;
+    $("search-btn").disabled = false;
   }
 
   function runSearch() {
+    if (!db) { return; }
     var chosen = $("fw-select").value;
     var version = chosen || detection.version || "";
     var entry = version ? fwMap[version] : null;
 
     activeVersion = version;
-    setText("result-version", version || "NOT DETECTED");
+    setText("result-version", version || "--");
     clearEl($("result-links"));
 
     if (entry) {
@@ -200,26 +209,23 @@
       setText("result-chain", entry.chain);
       setText("result-notes", entry.notes);
       appendSourceLinks($("result-links"), entry.sources, true);
-      setText("result-toolkit", entry.status === STATUS_SUPPORTED
-        ? "Official upstream project links are available in the TOOLKIT section for " + entry.version + "."
-        : "No verified exploit host is listed for " + entry.version + ". Only diagnostics and documentation are available.");
     } else {
       var unk = badge(STATUS_UNKNOWN);
       var old = $("result-status");
       old.parentNode.replaceChild(unk, old);
       unk.id = "result-status";
-      setText("result-chain", "No entry for this firmware in the local compatibility database.");
+      setText("result-chain", "No entry for this FW.");
       setText("result-notes", version
-        ? "\"" + version + "\" is not listed in data/firmware.json, or auto-detection is unavailable and no firmware was selected. Select an exact firmware from the list and press SEARCH."
-        : "Automatic PS4 firmware detection is unavailable in this browser. Choose your exact firmware manually above and press SEARCH.");
+        ? "Pick an exact version from the dropdown and press Check FW."
+        : "Non-PS4 browser — pick FW manually.");
       appendSourceLinks($("result-links"), ["psdevwiki_ua", "webkitty", "psdevwiki_vuln"], false);
-      setText("result-toolkit", "Only general diagnostics and documentation are available until a documented firmware is selected.");
     }
     renderToolkit(version, entry);
   }
 
   /* ---------- Compatibility database ---------- */
   function renderDatabase() {
+    if (!db) { return; }
     var statusFilter = $("db-filter-status").value;
     var textFilter = $("db-search").value.replace(/^\s+|\s+$/g, "").toLowerCase();
     var list = $("db-list");
@@ -240,23 +246,23 @@
       btn.addEventListener("click", function () {
         $("fw-select").value = this.getAttribute("data-check-version");
         runSearch();
-        activateSection("checker", true);
+        activateSection("home", true);
       });
       row.appendChild(btn);
       list.appendChild(row);
     }
-    setText("db-count", shown + " of " + db.firmwares.length + " entries shown");
+    setText("db-count", shown + " / " + db.firmwares.length);
   }
 
   /* ---------- Toolkit ---------- */
   function renderToolkit(version, entry) {
-    setText("toolkit-firmware", version || "UNSELECTED");
+    setText("toolkit-firmware", version || "--");
     var box = $("toolkit-sources");
     if (entry && entry.status === STATUS_SUPPORTED) {
       appendSourceLinks(box, entry.sources, true);
     } else {
       clearEl(box);
-      box.appendChild(makeEl("p", "muted", "No verified upstream exploit host is listed for this firmware in S3R1AL's database. Use the documentation links below and check upstream sources for the exact firmware:"));
+      box.appendChild(makeEl("p", "muted", "No documented host for this FW:"));
       appendSourceLinks(box, ["webkitty", "psdevwiki_vuln", "consolemods"], false);
     }
   }
@@ -268,12 +274,12 @@
     var link = $("open-payload-url");
     if (link) { link.parentNode.removeChild(link); }
     if (!/^[a-zA-Z0-9.\-:]+$/.test(host) || !/^\d{1,5}$/.test(port) || parseInt(port, 10) < 1 || parseInt(port, 10) > 65535) {
-      result.textContent = "Invalid IP/hostname or port. Use an address like 192.168.1.10 and port 1-65535.";
+      result.textContent = "Invalid IP or port.";
       return;
     }
     var url = "http://" + host + ":" + parseInt(port, 10) + "/";
-    result.textContent = "URL: " + url;
-    var a = makeEl("a", "link-item", "OPEN " + url + " (leaves S3R1AL Host)");
+    result.textContent = url;
+    var a = makeEl("a", "link-item", "OPEN " + url);
     a.id = "open-payload-url";
     a.href = url;
     result.parentNode.appendChild(a);
@@ -281,14 +287,14 @@
 
   function probeGoldhen() {
     var out = $("probe-result");
-    out.textContent = "Checking http://127.0.0.1:9090/status ...";
+    out.textContent = "waiting...";
     var xhr = new XMLHttpRequest();
     var done = false;
     var timer = window.setTimeout(function () {
       if (!done) {
         done = true;
         if (xhr.abort) { xhr.abort(); }
-        out.textContent = "No answer within 3 seconds. GoldHEN may not be running, or the browser blocked the local request. This is not proof that GoldHEN is absent.";
+        out.textContent = "No answer within 3s (blocked or not running).";
       }
     }, 3000);
     xhr.onreadystatechange = function () {
@@ -296,10 +302,9 @@
       done = true;
       window.clearTimeout(timer);
       if (xhr.status >= 200 && xhr.status < 400) {
-        out.textContent = "Local endpoint answered (HTTP " + xhr.status + "): " + (xhr.responseText || "").substring(0, 240)
-          + " | A response suggests GoldHEN's local status service is reachable, but S3R1AL cannot verify exploit state.";
+        out.textContent = "HTTP " + xhr.status + ": " + (xhr.responseText || "").substring(0, 200);
       } else {
-        out.textContent = "Request failed or was blocked (HTTP " + xhr.status + "). GoldHEN may not be running; browser security rules can also block this check.";
+        out.textContent = "Failed or blocked (HTTP " + xhr.status + ").";
       }
     };
     try {
@@ -308,7 +313,7 @@
     } catch (e) {
       done = true;
       window.clearTimeout(timer);
-      out.textContent = "The browser blocked this diagnostic request (" + e.message + ").";
+      out.textContent = "Blocked by browser: " + e.message;
     }
   }
 
@@ -320,8 +325,8 @@
       setText("cache-count", String(event.data.count));
     } else if (event.data.type === "CACHE_UPDATED") {
       setText("cache-result", event.data.ok
-        ? "Interface cache refreshed (" + event.data.count + " files). This does not cache external exploit payloads."
-        : "Re-cache failed while " + event.data.error + ". Try again when online.");
+        ? "Refreshed (" + event.data.count + " files)."
+        : "Re-cache failed (" + event.data.error + ").");
       setText("cache-count", String(event.data.count));
     }
   }
@@ -332,50 +337,49 @@
       : (navigator.serviceWorker && navigator.serviceWorker.controller);
     if (!worker || !worker.postMessage) {
       setText("cache-result", window.applicationCache
-        ? "No service worker; this browser uses AppCache. Load the page once while online to cache the interface."
-        : "No active offline cache in this browser or context.");
+        ? "No SW; AppCache only. Load online once to cache."
+        : "No offline cache in this browser.");
       return;
     }
     worker.postMessage({ type: type });
   }
 
   function appCacheStateName(status) {
-    if (status === 1) { return "APP CACHE READY (LEGACY PS4 OFFLINE)"; }
-    if (status === 2) { return "APP CACHE CHECKING..."; }
-    if (status === 3) { return "APP CACHE DOWNLOADING..."; }
-    if (status === 4) { return "APP CACHE UPDATE READY"; }
-    if (status === 5) { return "APP CACHE OBSOLETE"; }
-    return "NO OFFLINE CACHE YET";
+    if (status === 1) { return "READY (APPCACHE)"; }
+    if (status === 2) { return "CHECKING"; }
+    if (status === 3) { return "DOWNLOADING"; }
+    if (status === 4) { return "UPDATE READY"; }
+    if (status === 5) { return "OBSOLETE"; }
+    return "NONE";
   }
 
   function initAppCacheFallback() {
     var ac = window.applicationCache;
     if (!ac) {
-      setText("sw-status", "NO SERVICE WORKER OR APPCACHE");
+      setText("sw-status", "NONE");
       setText("cache-count", "0");
-      setText("cache-result", "This browser does not expose service workers or AppCache. S3R1AL Host works online over a local HTTP server or free static hosting.");
+      setText("cache-result", "No SW or AppCache here.");
       return;
     }
     setText("sw-status", appCacheStateName(ac.status));
     setText("cache-count", ac.status === 1 ? "10 (AppCache)" : "--");
-    setText("cache-result", "Legacy AppCache is available. Load this page once while the server is on to cache the interface for offline use.");
     ac.addEventListener("cached", function () {
       setText("sw-status", appCacheStateName(1));
       setText("cache-count", "10 (AppCache)");
-      setText("cache-result", "Interface cached for offline use with the PC off. Re-open the same URL to use it offline.");
+      setText("cache-result", "Cached. Reopen the same URL with your PC off.");
     });
     ac.addEventListener("updateready", function () {
       setText("sw-status", appCacheStateName(4));
-      setText("cache-result", "AppCache update downloaded. Reload the page to use the updated interface.");
+      setText("cache-result", "Update downloaded. Reload to use it.");
     });
     ac.addEventListener("error", function () {
-      setText("cache-result", "AppCache did not finish. Serve the folder with 'python serve.py' so the manifest is sent as text/cache-manifest.");
+      setText("cache-result", "AppCache failed. Serve with 'python serve.py'.");
     });
   }
 
   function initServiceWorker() {
     if (window.location.protocol === "file:") {
-      setText("sw-status", "UNAVAILABLE ON file:// (USE LOCAL HTTP SERVER)");
+      setText("sw-status", "UNAVAILABLE (file://)");
       setText("cache-count", "0");
       return;
     }
@@ -387,8 +391,7 @@
     navigator.serviceWorker.register("./service-worker.js").then(function (reg) {
       swRegistration = reg;
       setText("sw-status", "REGISTERED");
-      var readyReg = reg.active ? reg : null;
-      if (!readyReg && navigator.serviceWorker.ready) {
+      if (!reg.active && navigator.serviceWorker.ready) {
         navigator.serviceWorker.ready.then(function (r) {
           swRegistration = r;
           setText("sw-status", "ACTIVE");
@@ -399,21 +402,18 @@
         sendSW("GET_CACHE_STATUS");
       }
     }).catch(function (err) {
-      setText("sw-status", "REGISTRATION FAILED");
-      setText("cache-result", "Service worker could not register: " + err.message + ". Offline caching unavailable.");
+      setText("sw-status", "FAILED");
+      setText("cache-result", err.message);
     });
   }
 
-  /* ---------- Mathematically generated UI tones (no audio files) ---------- */
+  /* ---------- UI tones (sine oscillators, no audio files) ---------- */
   var audioCtx = null;
   var soundEnabled = true;
   var lastFocusSound = 0;
 
   function updateSoundToggle() {
-    setText("sound-toggle-btn", "SOUND: " + (soundEnabled ? "ON" : "OFF"));
-    setText("sound-result", soundEnabled
-      ? "Sound is enabled. Tones are generated mathematically by the browser; PS4 browser audio may require a button press first."
-      : "Sound is muted.");
+    setText("sound-toggle-btn", "SFX: " + (soundEnabled ? "ON" : "OFF"));
   }
 
   function getAudioContext() {
@@ -424,8 +424,7 @@
     return audioCtx;
   }
 
-  /* Pure sine tones with short exponential envelopes.
-     Focus: D5 = 587.33 Hz. Press: C5 = 523.25 Hz + G5 = 783.99 Hz (3:2 fifth). */
+  /* Focus: D5 = 587.33 Hz. Press: C5 = 523.25 Hz + G5 = 783.99 Hz. */
   function playTone(freq, duration, volume, delay) {
     if (!soundEnabled) { return; }
     var ctx = getAudioContext();
@@ -444,7 +443,7 @@
       gain.connect(ctx.destination);
       osc.start(t0);
       osc.stop(t0 + duration + 0.01);
-    } catch (e) { /* Audio unavailable: fail silently. */ }
+    } catch (e) {}
   }
 
   function playFocusSound() {
@@ -462,7 +461,7 @@
   function initSounds() {
     try {
       if (window.localStorage.getItem("s3r1al-sound") === "off") { soundEnabled = false; }
-    } catch (e) { /* localStorage unavailable: use default. */ }
+    } catch (e) {}
     updateSoundToggle();
     $("sound-toggle-btn").addEventListener("click", function () {
       soundEnabled = !soundEnabled;
@@ -498,14 +497,26 @@
   }
 
   function scheduleBootHide() {
+    if (!isPS4) { hideBootOverlay(); return; }
     var now = Date.now ? Date.now() : (new Date()).getTime();
     setTimeout(hideBootOverlay, Math.max(0, BOOT_MIN_MS - (now - bootStart)));
   }
 
+  function hideDatabaseError() {
+    $("db-error").hidden = true;
+    setText("db-error-msg", "");
+  }
+
   function loadDatabase() {
+    hideDatabaseError();
     var xhr = new XMLHttpRequest();
+    var timer = window.setTimeout(function () {
+      if (xhr.abort) { xhr.abort(); }
+      showDatabaseError("Couldn't load firmware.json (timeout).");
+    }, 10000);
     xhr.onreadystatechange = function () {
       if (xhr.readyState !== 4) { return; }
+      window.clearTimeout(timer);
       if (xhr.status === 200 || xhr.status === 0) {
         try {
           db = JSON.parse(xhr.responseText);
@@ -514,44 +525,62 @@
           for (var i = 0; i < db.firmwares.length; i++) {
             fwMap[db.firmwares[i].version] = db.firmwares[i];
           }
-          setText("home-db-count", db.firmwares.length + " versions");
-          setText("db-meta", "Local database: data/firmware.json | Updated " + db.updated + " | " + db.firmwares.length + " versions | " + db.statusDefinitions[STATUS_SUPPORTED]);
+          setText("db-meta", db.firmwares.length + " FW · " + Object.keys(sourceMap).length + " sources · " + db.updated);
           populateSelector();
           renderDatabase();
           runSearch();
           scheduleBootHide();
         } catch (e) {
-          showDatabaseError("Database file could not be parsed: " + e.message);
+          showDatabaseError("Couldn't parse firmware.json.");
         }
       } else {
-        showDatabaseError("Could not load data/firmware.json (HTTP " + xhr.status + "). Serve this folder over HTTP, e.g. python -m http.server 8000.");
+        showDatabaseError("Couldn't load firmware.json (HTTP " + xhr.status + ").");
       }
     };
     try {
       xhr.open("GET", "./data/firmware.json", true);
       xhr.send(null);
     } catch (e) {
-      showDatabaseError("Could not request data/firmware.json: " + e.message);
+      window.clearTimeout(timer);
+      showDatabaseError("Couldn't request firmware.json.");
     }
   }
 
   function showDatabaseError(msg) {
     scheduleBootHide();
-    setText("home-db-count", "ERROR");
-    setText("db-meta", msg);
-    setText("result-chain", msg);
-    setText("result-notes", "Compatibility checks are unavailable until data/firmware.json loads.");
-    setText("db-count", "0 entries");
+    setText("db-error-msg", msg);
+    $("db-error").hidden = false;
+    $("fw-select").disabled = true;
+    $("search-btn").disabled = true;
+    setText("db-count", "");
+    clearEl($("db-list"));
+    setText("result-chain", "");
+    setText("result-notes", "Press RETRY to load the database.");
+    setText("toolkit-firmware", "--");
+    clearEl($("toolkit-sources"));
   }
 
   /* ---------- Init ---------- */
   function init() {
     detection = detectFirmwareFromUA(navigator.userAgent);
-    setText("detected-firmware", detection.version || "NOT DETECTED");
-    setText("detection-method", detection.method);
-    setText("home-detected", detection.version || "NOT DETECTED");
-    setText("fw-detected-label", detection.version || "NOT DETECTED");
-    setText("fw-detected-sub", detection.method);
+    isPS4 = /PlayStation 4/.test(navigator.userAgent);
+    var nonPS4Text = "Non-PS4 browser — pick FW manually";
+    var detectedText = isPS4 ? (detection.version || "NOT DETECTED") : "NOT DETECTED";
+    var methodText = isPS4
+      ? (detection.version ? detection.method : "No FW in UA — pick manually")
+      : nonPS4Text;
+    detection.method = methodText;
+
+    if (!isPS4) {
+      document.body.className = (document.body.className ? document.body.className + " " : "") + "no-ps4";
+      hideBootOverlay();
+    }
+
+    setText("detected-firmware", detectedText);
+    setText("detection-method", methodText);
+    setText("fw-detected-label", detectedText);
+    setText("fw-detected-sub", methodText);
+    setText("result-notes", isPS4 ? "" : nonPS4Text);
 
     initNavigation();
     updateNetworkStatus();
@@ -561,6 +590,7 @@
     window.addEventListener("resize", updateDiagnostics);
 
     $("search-btn").addEventListener("click", runSearch);
+    $("retry-db-btn").addEventListener("click", loadDatabase);
     $("db-filter-status").addEventListener("change", renderDatabase);
     $("db-search").addEventListener("input", renderDatabase);
     $("build-url-btn").addEventListener("click", buildPayloadUrl);
@@ -578,6 +608,7 @@
     loadDatabase();
 
     var start = window.location.hash.replace(/^#/, "");
+    if (start === "checker") { start = "home"; }
     var valid = false;
     var nav = document.querySelectorAll("[data-section]");
     for (var i = 0; i < nav.length; i++) {
@@ -589,6 +620,7 @@
   window.S3R1AL = {
     detectFirmwareFromUA: detectFirmwareFromUA,
     statusClass: statusClass,
+    displayStatus: displayStatus,
     runSearch: runSearch,
     activateSection: activateSection,
     getDatabase: function () { return db; }

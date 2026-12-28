@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111819">
-  <meta name="description" content="S3R1AL Host - PS4 firmware compatibility checker and documented toolkit host.">
+  <meta name="theme-color" content="#0c1213">
+  <meta name="description" content="S3R1AL — PS4 firmware checker for the PS4 browser.">
   <title>S3R1AL | PlayStation 4 Host</title>
   <link rel="icon" href="./icons/icon-192.jpg" type="image/jpeg">
   <link rel="apple-touch-icon" href="./icons/icon-192.jpg">
@@ -20,6 +20,7 @@
     </div>
   </div>
   <div class="bg-layer" aria-hidden="true"></div>
+
   <header class="site-header">
     <div class="brand">
       <img class="brand-logo" src="./assets/s3r1al-logo.jpg" width="192" height="192" alt="S3R1AL logo">
@@ -29,137 +30,91 @@
       </div>
     </div>
     <div class="header-status">
-      <div class="pill" id="status-online" aria-live="polite">CHECKING...</div>
-      <div class="detected-line">DETECTED FW: <strong id="detected-firmware">CHECKING</strong></div>
-      <div class="detected-sub" id="detection-method">Reading browser information</div>
+      <span class="pill" id="status-online">--</span>
+      <div class="detected-line">AUTO FW: <strong id="detected-firmware">--</strong></div>
+      <div class="detected-sub" id="detection-method"></div>
     </div>
   </header>
 
   <nav class="main-nav" aria-label="Main navigation">
-    <button type="button" class="nav-btn active" data-section="home" aria-controls="section-home">HOME</button>
-    <button type="button" class="nav-btn" data-section="checker" aria-controls="section-checker">FIRMWARE CHECKER</button>
-    <button type="button" class="nav-btn" data-section="database" aria-controls="section-database">COMPATIBILITY DATABASE</button>
+    <button type="button" class="nav-btn active" data-section="home" aria-controls="section-home">CHECK FW</button>
+    <button type="button" class="nav-btn" data-section="database" aria-controls="section-database">DATABASE</button>
     <button type="button" class="nav-btn" data-section="toolkit" aria-controls="section-toolkit">TOOLKIT</button>
-    <button type="button" class="nav-btn" data-section="documentation" aria-controls="section-documentation">DOCUMENTATION</button>
-    <button type="button" class="nav-btn" data-section="about" aria-controls="section-about">ABOUT S3R1AL</button>
   </nav>
 
   <main class="content">
-    <!-- HOME -->
+    <!-- CHECK FW (merged Home + Firmware Checker) -->
     <section id="section-home" data-panel="home" class="panel active">
-      <h2>HOME</h2>
-      <div class="card hero">
-        <h3 class="hero-title">S3R1AL HOST</h3>
-        <p class="hero-sub">PlayStation 4 firmware compatibility checker and documented toolkit host.</p>
-        <div class="home-summary">
-          <div class="stat-box">
-            <span class="stat-label">AUTO DETECTION</span>
-            <strong id="home-detected">Checking...</strong>
+      <div class="check-grid">
+        <div class="card">
+          <div class="kv">
+            <div><span class="lbl">AUTO FW</span> <strong id="fw-detected-label">--</strong></div>
+            <div class="muted" id="fw-detected-sub"></div>
           </div>
-          <div class="stat-box">
-            <span class="stat-label">DATABASE</span>
-            <strong id="home-db-count">Loading...</strong>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">MODE</span>
-            <strong id="home-network">Checking...</strong>
-          </div>
-        </div>
-        <div class="button-row">
-          <button type="button" class="btn primary" data-goto="checker">SEARCH FIRMWARE</button>
-          <button type="button" class="btn" data-goto="database">BROWSE DATABASE</button>
-          <button type="button" class="btn" data-goto="toolkit">OPEN TOOLKIT</button>
-        </div>
-      </div>
-      <div class="card notice">
-        <h3>IMPORTANT</h3>
-        <p>S3R1AL shows <strong>documented</strong> compatibility from the projects credited below. It doesn't run exploits or claim anything succeeded on your console.</p>
-        <p>No exploit files are hosted here — just links to the official upstream hosts and docs.</p>
-      </div>
-    </section>
-
-    <!-- FIRMWARE CHECKER -->
-    <section id="section-checker" data-panel="checker" class="panel" hidden>
-      <h2>FIRMWARE CHECKER</h2>
-      <div class="card">
-        <h3>1. FIRMWARE SOURCE</h3>
-        <div class="kv">
-          <div><strong>Auto-detected (from browser):</strong> <span id="fw-detected-label">Checking...</span></div>
-          <div class="muted" id="fw-detected-sub">No PS4 firmware detected in the user agent.</div>
-        </div>
-        <label class="field-label" for="fw-select">2. SELECT FIRMWARE (MANUAL OVERRIDE)</label>
-        <select id="fw-select" class="select-lg" aria-label="Select PS4 firmware">
-          <option value="">Loading database...</option>
-        </select>
-        <p class="hint">Manual selection overrides auto-detection. Choose the exact version shown in PS4 <em>Settings &gt; System &gt; System Information</em>.</p>
-        <button type="button" id="search-btn" class="btn primary btn-huge">SEARCH</button>
-      </div>
-
-      <div class="card" id="result-box" aria-live="polite">
-        <h3>RESULT</h3>
-        <div class="result-head">
-          <div class="result-version-label">FIRMWARE</div>
-          <div class="result-version" id="result-version">--</div>
-          <div class="status-badge idle" id="result-status">NOT CHECKED</div>
-        </div>
-        <div class="result-detail">
-          <h4>DOCUMENTED CHAIN</h4>
-          <p id="result-chain">Run SEARCH to check a firmware.</p>
-          <h4>NOTES</h4>
-          <p id="result-notes">--</p>
-          <h4>DOCUMENTATION &amp; PROJECT LINKS</h4>
-          <div id="result-links" class="link-list"></div>
-          <h4>TOOLKIT AVAILABILITY</h4>
-          <p id="result-toolkit">--</p>
-        </div>
-        <div class="button-row">
-          <button type="button" class="btn" data-goto="toolkit">GO TO TOOLKIT</button>
-          <button type="button" class="btn" data-goto="database">OPEN DATABASE</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- COMPATIBILITY DATABASE -->
-    <section id="section-database" data-panel="database" class="panel" hidden>
-      <h2>COMPATIBILITY DATABASE</h2>
-      <div class="card">
-        <p class="muted" id="db-meta">Loading local database (data/firmware.json)...</p>
-        <div class="filters">
-          <label class="field-label" for="db-filter-status">FILTER BY STATUS</label>
-          <select id="db-filter-status" class="select-lg">
-            <option value="ALL">ALL STATUSES</option>
-            <option value="SUPPORTED">SUPPORTED</option>
-            <option value="NOT DOCUMENTED AS SUPPORTED">NOT DOCUMENTED AS SUPPORTED</option>
-            <option value="UNKNOWN / UNVERIFIED">UNKNOWN / UNVERIFIED</option>
+          <label class="field-label" for="fw-select">MANUAL FW</label>
+          <select id="fw-select" class="select-lg" aria-label="Select PS4 firmware">
+            <option value="">--</option>
           </select>
-          <label class="field-label" for="db-search">FILTER BY VERSION</label>
-          <input id="db-search" class="input-lg" type="search" placeholder="Example: 5.05 or 9." autocomplete="off">
-          <div class="muted" id="db-count">0 entries</div>
+          <div class="button-row">
+            <button type="button" id="search-btn" class="btn primary">Check FW</button>
+            <button type="button" class="btn" data-goto="database">DATABASE</button>
+          </div>
+          <div id="db-error" class="db-error" hidden>
+            <span id="db-error-msg"></span>
+            <button type="button" id="retry-db-btn" class="btn">RETRY</button>
+          </div>
         </div>
-        <div id="db-list" class="db-list"></div>
+
+        <div class="card" id="result-box" aria-live="polite">
+          <div class="result-head">
+            <span class="result-version" id="result-version">--</span>
+            <span class="status-badge idle" id="result-status">--</span>
+          </div>
+          <h4>CHAIN</h4>
+          <p id="result-chain"></p>
+          <h4>NOTES</h4>
+          <p id="result-notes"></p>
+          <div id="result-links" class="link-list"></div>
+        </div>
       </div>
+    </section>
+
+    <!-- DATABASE -->
+    <section id="section-database" data-panel="database" class="panel" hidden>
+      <div class="section-head">
+        <h2>DATABASE</h2>
+        <span class="muted" id="db-meta"></span>
+      </div>
+      <div class="filters">
+        <select id="db-filter-status" class="select-lg" aria-label="Filter by status">
+          <option value="ALL">ALL</option>
+          <option value="SUPPORTED">SUPPORTED</option>
+          <option value="NOT DOCUMENTED AS SUPPORTED">NOT LISTED</option>
+          <option value="UNKNOWN / UNVERIFIED">UNKNOWN</option>
+        </select>
+        <input id="db-search" class="input-lg" type="search" placeholder="5.05 or 9." autocomplete="off" aria-label="Filter by version">
+        <span class="muted" id="db-count"></span>
+      </div>
+      <div id="db-list" class="db-list"></div>
     </section>
 
     <!-- TOOLKIT -->
     <section id="section-toolkit" data-panel="toolkit" class="panel" hidden>
       <h2>TOOLKIT</h2>
-      <div class="card notice">
-        <h3>WHAT'S HERE</h3>
-        <p>Documented links, local network helpers and diagnostics. No exploit code or payload binaries are bundled, and nothing here claims an exploit ran.</p>
-      </div>
 
       <div class="card">
-        <h3>OFFICIAL SOURCES FOR <span id="toolkit-firmware">--</span></h3>
+        <div class="section-head">
+          <h3>LINKS FOR <span id="toolkit-firmware">--</span></h3>
+        </div>
         <div id="toolkit-sources" class="link-list"></div>
-        <p class="hint">These are external upstream projects. Credits and licences are preserved in DOCUMENTATION and ABOUT S3R1AL.</p>
       </div>
 
       <div class="card">
-        <h3>PAYLOAD LOADER URL BUILDER</h3>
-        <p class="muted">Builds the address to enter in the PS4 browser when a separate upstream payload listener (commonly port 9020) is running on your PC. No payload is sent by this page.</p>
+        <h3>Payload URL</h3>
+        <p class="muted">For a separate upstream listener (usually port 9020).</p>
         <div class="form-grid">
           <div>
-            <label class="field-label" for="payload-ip">PC IP ADDRESS OR HOSTNAME</label>
+            <label class="field-label" for="payload-ip">PC IP</label>
             <input id="payload-ip" class="input-lg" type="text" placeholder="192.168.1.10" autocomplete="off">
           </div>
           <div>
@@ -168,85 +123,77 @@
           </div>
         </div>
         <button type="button" id="build-url-btn" class="btn primary">BUILD URL</button>
-        <div id="payload-url-result" class="result-box-sm" aria-live="polite">Enter your PC address and press BUILD URL.</div>
+        <div id="payload-url-result" class="result-box-sm" aria-live="polite"></div>
       </div>
 
       <div class="card">
-        <h3>GOLDHEN LOCAL STATUS PROBE (DIAGNOSTIC)</h3>
-        <p class="muted">Checks whether GoldHEN's local status endpoint (<code>http://127.0.0.1:9090/status</code>) answers from this browser. This is a diagnostic only: no response does not prove GoldHEN is absent, and browser security rules may block the request.</p>
-        <button type="button" id="probe-goldhen-btn" class="btn">CHECK LOCAL STATUS</button>
-        <div id="probe-result" class="result-box-sm" aria-live="polite">Not checked.</div>
+        <h3>Local Probe</h3>
+        <p class="muted"><code>http://127.0.0.1:9090/status</code></p>
+        <button type="button" id="probe-goldhen-btn" class="btn">CHECK</button>
+        <div id="probe-result" class="result-box-sm" aria-live="polite"></div>
       </div>
 
       <div class="card">
-        <h3>OFFLINE CACHE CONTROLS</h3>
+        <h3>CACHE</h3>
         <div class="kv">
-          <div><strong>Service Worker:</strong> <span id="sw-status">Checking...</span></div>
-          <div><strong>Cached files:</strong> <span id="cache-count">--</span></div>
+          <div><span class="lbl">SW</span> <span id="sw-status">--</span></div>
+          <div><span class="lbl">FILES</span> <span id="cache-count">--</span></div>
         </div>
         <div class="button-row">
-          <button type="button" id="cache-check-btn" class="btn">REFRESH STATUS</button>
-          <button type="button" id="cache-refresh-btn" class="btn">RE-CACHE INTERFACE</button>
+          <button type="button" id="cache-check-btn" class="btn">REFRESH</button>
+          <button type="button" id="cache-refresh-btn" class="btn">RE-CACHE</button>
         </div>
-        <div id="cache-result" class="result-box-sm" aria-live="polite">Caching covers S3R1AL Host files only. It doesn't cache external payloads or guarantee exploits work offline.</div>
+        <div id="cache-result" class="result-box-sm" aria-live="polite"></div>
       </div>
 
       <div class="card">
-        <h3>INTERFACE SOUNDS</h3>
-        <p class="muted">Short tones generated mathematically with the browser's oscillator (no audio files). Play on D-pad focus and button press where the PS4 browser permits audio.</p>
-        <div class="button-row">
-          <button type="button" id="sound-toggle-btn" class="btn">SOUND: ON</button>
-        </div>
-        <div id="sound-result" class="result-box-sm" aria-live="polite">Sound is enabled.</div>
+        <button type="button" id="sound-toggle-btn" class="btn">SFX: ON</button>
       </div>
 
       <div class="card">
-        <h3>BROWSER DIAGNOSTICS</h3>
+        <h3>BROWSER</h3>
         <div class="kv">
-          <div><strong>Detected firmware:</strong> <span id="diag-fw">--</span></div>
-          <div><strong>Network state:</strong> <span id="diag-online">--</span></div>
-          <div><strong>Viewport:</strong> <span id="diag-viewport">--</span></div>
-          <div><strong>Serving host:</strong> <span id="diag-host">--</span></div>
-          <div><strong>User agent:</strong> <code id="diag-agent">--</code></div>
+          <div><span class="lbl">FW</span> <span id="diag-fw">--</span></div>
+          <div><span class="lbl">NET</span> <span id="diag-online">--</span></div>
+          <div><span class="lbl">VIEW</span> <span id="diag-viewport">--</span></div>
+          <div><span class="lbl">HOST</span> <span id="diag-host">--</span></div>
+          <div><span class="lbl">UA</span> <code id="diag-agent">--</code></div>
         </div>
       </div>
     </section>
 
-    <!-- DOCUMENTATION -->
-    <section id="section-documentation" data-panel="documentation" class="panel" hidden>
-      <h2>DOCUMENTATION</h2>
+    <!-- DOCS (drawer via footer link) -->
+    <section id="section-documentation" data-panel="documentation" class="panel drawer" hidden>
+      <div class="section-head">
+        <h2>DOCS</h2>
+        <button type="button" class="btn" data-goto="home">CLOSE</button>
+      </div>
+
       <div class="card">
-        <h3>FIRMWARE DETECTION</h3>
-        <p>The PS4 browser exposes the system software version in its User-Agent string. Two schemes are documented by PSDevWiki:</p>
+        <h3>UA FORMATS</h3>
         <ul>
           <li>Up to 7.55: <code>Mozilla/5.0 (PlayStation 4 5.05) AppleWebKit/...</code></li>
           <li>From 8.00: <code>Mozilla/5.0 (PlayStation; PlayStation 4/9.00) AppleWebKit/...</code></li>
         </ul>
-        <p>S3R1AL reads both formats. If the browser is not a PS4, or the version cannot be parsed, auto-detection reports that it is unavailable and you must select your firmware manually in the FIRMWARE CHECKER.</p>
         <p class="hint">Source: <a href="https://www.psdevwiki.com/ps4/Internet_Browser">PSDevWiki - Internet Browser (User Agent)</a></p>
       </div>
 
       <div class="card">
-        <h3>STATUS DEFINITIONS</h3>
+        <h3>STATUS</h3>
         <ul>
-          <li><strong class="status-text-supported">SUPPORTED</strong> - the exact firmware version appears in at least one cited upstream project's documented supported-version list.</li>
-          <li><strong class="status-text-none">NOT DOCUMENTED AS SUPPORTED</strong> - cited sources do not document a complete chain for that exact firmware, or explicitly list no chain.</li>
-          <li><strong class="status-text-unknown">UNKNOWN / UNVERIFIED</strong> - the firmware is absent from the database, or only general/archival vulnerability research exists without an exact-version verified chain here.</li>
+          <li><strong class="status-text-supported">SUPPORTED</strong> — exact version appears in a cited upstream list.</li>
+          <li><strong class="status-text-none">NOT LISTED</strong> — no complete chain for that exact version in cited sources.</li>
+          <li><strong class="status-text-unknown">UNKNOWN</strong> — absent from the database or only general research exists.</li>
         </ul>
-        <p>Absence of a SUPPORTED entry does not prove a firmware is unexploitable; it only means S3R1AL's cited sources do not document one.</p>
       </div>
 
       <div class="card">
-        <h3>OFFLINE SUPPORT (PC CAN BE OFF)</h3>
-        <p>Load the site once while your PC is on (using <code>python serve.py</code>). The interface, CSS, JavaScript, custom logo, background photo, icons and <code>data/firmware.json</code> are cached by the service worker and, for legacy PS4 browsers, by the AppCache manifest (<code>s3r1al.manifest</code>).</p>
-        <p>Once cached, enter the <strong>same URL</strong> again in the PS4 browser with your PC turned off. The checker, database, diagnostics and URL builder still work from the local cache. External project links require a network connection.</p>
-        <p>Offline caching of S3R1AL <strong>doesn't guarantee exploit functionality</strong>. Upstream exploit hosts may need their own cached files or browser states. Cache support varies by firmware; TOOLKIT shows what your browser exposes.</p>
-        <p>ONLINE / OFFLINE uses <code>navigator.onLine</code> (network adapter state), not a check of the local server.</p>
+        <h3>OFFLINE</h3>
+        <p>Load once with <code>python serve.py</code>, then reopen the same URL with your PC off. Service worker + <code>s3r1al.manifest</code> AppCache store the interface and <code>data/firmware.json</code>. External links still need internet.</p>
       </div>
 
       <div class="card">
-        <h3>REFERENCE PROJECTS &amp; ATTRIBUTION</h3>
-        <p>The site itself is plain HTML, CSS and JavaScript written for this project. Compatibility info comes from the public sources below; credits and licences stay with their authors:</p>
+        <h3>CREDITS</h3>
         <ul class="credits">
           <li><a href="https://github.com/ArabPixel/WebKitty">WebKitty</a> (ArabPixel) - AGPL-3.0-or-later; modular WebKit chains and documented firmware table.</li>
           <li><a href="https://github.com/kmeps4/PSFree">PSFree</a> (anonymous / kmeps4) - AGPL-3.0-or-later; PSFree WebKit exploit, Lapse kernel exploit and target detection.</li>
@@ -258,34 +205,30 @@
           <li><a href="https://github.com/vuemony/vue-after-free">vue-after-free</a> (Vuemony) - tested userland/kernel firmware table.</li>
           <li><a href="https://consolemods.org/wiki/PS4:Exploit_Chart">ConsoleMods Wiki: PS4 Exploit Chart</a> - secondary cross-reference.</li>
         </ul>
-        <p class="hint">PSFree and WebKitty are AGPL-3.0-or-later: if you copy or adapt their code, you must comply with AGPL-3.0 including source availability and attribution. S3R1AL links to them rather than embedding their code.</p>
+        <p class="hint">WebKitty and PSFree are AGPL-3.0-or-later; S3R1AL links to them instead of embedding their code.</p>
       </div>
     </section>
 
-    <!-- ABOUT -->
-    <section id="section-about" data-panel="about" class="panel" hidden>
-      <h2>ABOUT S3R1AL</h2>
-      <div class="card">
-        <h3>S3R1AL HOST</h3>
-        <p>A free PlayStation 4 compatibility reference and toolkit host, made with plain HTML, CSS and JS — no libraries, no APIs, no paid anything.</p>
-        <p>Made for fun out of love for the game and the PS4 scene. Everything runs right in the PS4 browser.</p>
+    <!-- ABOUT (drawer via footer link) -->
+    <section id="section-about" data-panel="about" class="panel drawer" hidden>
+      <div class="section-head">
+        <h2>ABOUT</h2>
+        <button type="button" class="btn" data-goto="home">CLOSE</button>
       </div>
       <div class="card">
-        <h3>FREE DEVELOPMENT &amp; HOSTING</h3>
-        <p>Run locally on Windows with Python's built-in HTTP server, or use any free static host (GitHub Pages, GitLab Pages, Cloudflare Pages, Netlify) if you later want remote access. No domain purchase is required.</p>
-        <p>Service workers require a secure context (HTTPS or <code>localhost</code> / <code>127.0.0.1</code>). For PS4 access over LAN HTTP, the interface still works, but browser support for service workers over plain HTTP varies.</p>
-      </div>
-      <div class="card notice">
-        <h3>SAFETY &amp; LEGAL</h3>
-        <p>Not affiliated with, endorsed by, or connected to Sony Interactive Entertainment. PlayStation 4 is a trademark of Sony Interactive Entertainment.</p>
-        <p>Kernel exploits can fail, hang or crash a console. Only use hardware you own, follow upstream project safety notes, and keep backups of important data. S3R1AL does not provide exploit binaries and makes no claim of successful execution.</p>
+        <p>Made for fun out of love for the game and the PS4 scene. Plain HTML, CSS and JS, runs right in the PS4 browser.</p>
+        <p>Run locally with <code>python serve.py</code> or host free on GitHub Pages. SW needs HTTPS or <code>localhost</code>; AppCache covers older PS4 browsers.</p>
+        <p>Not affiliated with Sony Interactive Entertainment. PlayStation 4 is a trademark of Sony Interactive Entertainment. Keep backups of important data.</p>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <span>S3R1AL HOST</span>
-    <span>Documented compatibility only. No exploits bundled.</span>
+    <div class="footer-links">
+      <button type="button" class="footer-link" data-section="documentation" aria-controls="section-documentation">DOCS</button>
+      <button type="button" class="footer-link" data-section="about" aria-controls="section-about">ABOUT</button>
+    </div>
+    <span>Reference &amp; diagnostics only — no exploits or payloads bundled.</span>
   </footer>
 
   <script src="./script.js"></script>
