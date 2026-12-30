@@ -1,6 +1,6 @@
 /* S3R1AL Host - caches interface files and firmware.json only */
 
-var CACHE_NAME = "s3r1al-host-v16";
+var CACHE_NAME = "s3r1al-host-v17";
 var PRECACHE = [
   "./",
   "./index.html",
